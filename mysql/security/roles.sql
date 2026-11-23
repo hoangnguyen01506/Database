@@ -61,6 +61,22 @@ GRANT SELECT (order_item_id, order_id, menu_item_id, item_name, quantity, price)
 GRANT INSERT (order_id, menu_item_id, quantity, price, item_name)
     ON food_delivery_db.order_item TO 'role_customer';
 
+-- Cho thanh toán demo và đánh giá đơn đã hoàn tất của chính khách.
+GRANT INSERT (order_id, amount, payment_method, status, transaction_date,
+              provider, provider_transaction_id, paid_at)
+    ON food_delivery_db.payment TO 'role_customer';
+
+GRANT SELECT (order_id, reviewer_id, target_type)
+    ON food_delivery_db.review TO 'role_customer';
+
+GRANT INSERT (order_id, reviewer_id, target_type, rating, comment)
+    ON food_delivery_db.review TO 'role_customer';
+
+-- Khách chỉ đọc notification của mình (API lọc theo user_id) và chỉ cập nhật is_read.
+GRANT SELECT (notification_id, order_id, user_id, type, title, message, is_read, created_at),
+      UPDATE (is_read)
+    ON food_delivery_db.notification TO 'role_customer';
+
 -- =========================================================
 -- 3. ROLE RESTAURANT — nhà hàng xem đơn + chuyển trạng thái
 -- =========================================================
@@ -89,6 +105,11 @@ GRANT SELECT (order_item_id, order_id, menu_item_id, item_name, quantity, price)
 GRANT SELECT (menu_item_id, restaurant_id, name, description, price, category, is_available)
     ON food_delivery_db.menu_item TO 'role_restaurant';
 
+-- Nhà hàng chỉ đọc notification của mình và chỉ cập nhật is_read.
+GRANT SELECT (notification_id, order_id, user_id, type, title, message, is_read, created_at),
+      UPDATE (is_read)
+    ON food_delivery_db.notification TO 'role_restaurant';
+
 -- =========================================================
 -- 4. ROLE DRIVER — tài xế nhận đơn + cập nhật trạng thái giao
 -- =========================================================
@@ -103,6 +124,31 @@ GRANT SELECT (driver_id, user_id, status)
 
 -- Cập nhật trạng thái tài xế (ONLINE/OFFLINE/BUSY)
 GRANT UPDATE (status) ON food_delivery_db.driver TO 'role_driver';
+
+-- Tài xế mở/đóng ca; API khóa dòng tài xế trước khi kiểm tra ca hiện tại.
+GRANT SELECT (shift_id, driver_id, start_time, end_time)
+    ON food_delivery_db.shift TO 'role_driver';
+
+GRANT INSERT (driver_id, start_time, end_time, completed_orders, bonus_earned)
+    ON food_delivery_db.shift TO 'role_driver';
+
+GRANT UPDATE (end_time) ON food_delivery_db.shift TO 'role_driver';
+
+-- Tài xế chỉ đọc notification của mình và chỉ cập nhật is_read.
+GRANT SELECT (notification_id, order_id, user_id, type, title, message, is_read, created_at),
+      UPDATE (is_read)
+    ON food_delivery_db.notification TO 'role_driver';
+
+-- API cần ánh xạ user nhận đơn sang customer/restaurant để gửi notification.
+GRANT SELECT (customer_id, user_id)
+    ON food_delivery_db.customer TO 'role_driver';
+
+GRANT SELECT (restaurant_id, user_id)
+    ON food_delivery_db.restaurant TO 'role_driver';
+
+-- API ghi notification cho tài xế và các bên liên quan của đơn.
+GRANT INSERT (order_id, user_id, type, title, message, is_read)
+    ON food_delivery_db.notification TO 'role_driver';
 
 -- Đọc đơn hàng được phân công / đang giao
 GRANT SELECT (order_id, customer_id, restaurant_id, driver_id, order_date,
